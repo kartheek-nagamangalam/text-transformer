@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 
 torch.manual_seed(430)
 
-# Singular token embeddings
+# Singular vocab embeddings
 # Does not know the position of any tokens
 class Vocab_Embedding(nn.Module):
     def __init__(self, vocab_size, embedding_dim, init_std=0.02):
@@ -13,11 +13,12 @@ class Vocab_Embedding(nn.Module):
         # V, N
         self.embedding_table = nn.Parameter(torch.randn((vocab_size, embedding_dim)) * init_std)
 
-    def forward(self, tokens: torch.tensor):
+    def forward(self, tokens: torch.Tensor):
         # Indexing the table rather than multiplying
         # For efficiency, mathematically identical
         return self.embedding_table[tokens]
 
+# Positional embeddings
 class Position_Embedding(nn.Module):
     def __init__(self, max_length, embedding_dim, init_std=0.02):
         super().__init__()
@@ -33,17 +34,20 @@ class Position_Embedding(nn.Module):
         # For efficiency, mathematically identical
         return self.embedding_table[:length]
 
+# Combine Position and Vocab Embeddings
 class Token_Embedding(nn.Module):
     def __init__(self, vocab_size, max_length, embedding_dim, init_std=0.02):
         super().__init__()
         self.vocab_embedding_table = Vocab_Embedding(vocab_size, embedding_dim, init_std)
         self.position_embedding_table = Position_Embedding(max_length, embedding_dim, init_std)
 
-    def forward(self, tokens: torch.tensor):
+    def forward(self, tokens: torch.Tensor):
+        if not hasattr(tokens, "shape"):
+            raise TypeError(f"Input must be a torch.tensor not {type(tokens)}")
+
         vocab_embedding = self.vocab_embedding_table(tokens)
         position_embedding = self.position_embedding_table(tokens.shape[-1])
         return vocab_embedding + position_embedding
-    
 # Attention layer
 class Attention_Head(nn.Module):
     def __init__(self, embedding_dim, head_dim):
