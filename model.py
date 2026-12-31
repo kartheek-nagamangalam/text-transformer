@@ -82,15 +82,34 @@ class Attention_Head(nn.Module):
 
         return weights @ values
 
+# Multi-head Attention
+class MultiHead_Attention(nn.Module):
+    def __init__(self, embedding_dim, num_heads):
+        super().__init__()
+        head_dim = embedding_dim // num_heads
+        
+        if head_dim * num_heads != embedding_dim:
+            raise ValueError(
+                f"Number of heads {num_heads} does not divide embedding dimension {embedding_dim} cleanly"
+                )
 
+        # The heads must be ran in parallel
+        self.heads = nn.ModuleList([Attention_Head(embedding_dim, head_dim) for i in range(num_heads)])
+        self.output_projection = nn.Linear(embedding_dim, embedding_dim)
+
+    def forward(self, tok_emb: torch.Tensor):
+        attention_values = torch.cat([head(tok_emb) for head in self.heads], dim=-1)
+        attention_values = self.output_projection(attention_values)
+        return attention_values
+        
 
 
 embedding_dim = 4
 max_length = 15
 t = Token_Embedding(vocab_size = 10, max_length = max_length, embedding_dim = embedding_dim)
-a = Attention_Head(embedding_dim = embedding_dim, head_dim = 2)
+b = MultiHead_Attention(embedding_dim = embedding_dim, num_heads = 2)
 tokens = torch.tensor([0, 3, 9, 4, 2])
 tok_emb = t(tokens)
 print(tok_emb)
-attention = a(tok_emb)
-print(attention)
+res_stream = tok_emb + b(tok_emb)
+print(res_stream)
